@@ -1,13 +1,13 @@
-# demo-app
+# ${{values.app_name}}
 
-`demo-app` is a small Python service built with FastAPI. It exists to demonstrate the platform-engineering pipeline: build a container, publish it, and deploy it to Kubernetes through GitOps.
+`d${{values.app_name}}` is a small Python service built with FastAPI. It exists to demonstrate the platform-engineering pipeline: build a container, publish it, and deploy it to Kubernetes through GitOps.
 
 | | |
 | --- | --- |
 | **Type** | Service |
 | **Owner** | development |
 | **Lifecycle** | Experimental |
-| **Image** | [`edpiairo/demo-app`](https://hub.docker.com/r/edpiairo/demo-app) |
+| **Image** | [`edpiairo/${{values.app_name}}`](https://hub.docker.com/r/edpiairo/d${{values.app_name}}) |
 | **Port** | 8000 |
 
 ## Endpoints

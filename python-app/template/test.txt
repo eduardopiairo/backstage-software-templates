@@ -1,4 +1,4 @@
 Hello World this is a test file.
 
-The app name is: ${{values.component_id}}
-The app environment is: ${{values.environment}}
+The app name is: ${{values.app_name}}
+The app environment is: ${{values.app_env}}

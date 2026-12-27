@@ -1,39 +1,27 @@
-name: Build Demo App
+name: ${{values.app_name}}-cicd
 
-# Builds the demo-app image as 0.0.<run number>, pushes it to Docker Hub, and
-# commits that version to appVersion in demo-app/charts/demo-app/Chart.yaml so
+# Builds the ${{values.app_name}} image as 0.0.<run number>, pushes it to Docker Hub, and
+# commits that version to appVersion in ${{values.app_name}}/charts/${{values.app_name}}/Chart.yaml so
 # Argo CD deploys it.
 
 on:
   push:
     branches:
-      - main
-      - "feature/**"
+      - master
     paths:
-      - demo-app/src/**
-      - demo-app/Dockerfile
-      - demo-app/.dockerignore
-      - demo-app/requirements.txt
-      - .github/workflows/demo-app-build.yml
-  pull_request:
-    branches:
-      - main
-    paths:
-      - demo-app/src/**
-      - demo-app/Dockerfile
-      - demo-app/.dockerignore
-      - demo-app/requirements.txt
-      - .github/workflows/demo-app-build.yml
+      - src/**
+
+
   workflow_dispatch:
 
 # One build per branch at a time, so version commits land in order
 concurrency:
-  group: demo-app-build-${{ github.ref }}
+  group: ${{values.app_name}}-build-${{ github.ref }}
   cancel-in-progress: false
 
 env:
-  IMAGE: edpiairo/demo-app
-  CHART: demo-app/charts/demo-app/Chart.yaml
+  IMAGE: edpiairo/${{values.app_name}}
+  CHART: ${{values.app_name}}/charts/${{values.app_name}}/Chart.yaml
   APP_VERSION: 0.0.${{ github.run_number }}
 
 jobs:
@@ -62,7 +50,7 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v7
         with:
-          context: demo-app
+          context: ${{values.app_name}}
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ env.IMAGE }}:${{ env.APP_VERSION }}
@@ -86,7 +74,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$CHART"
-          git commit -m "chore(demo-app): release ${APP_VERSION} [skip ci]"
+          git commit -m "chore(${{values.app_name}}): release ${APP_VERSION} [skip ci]"
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin "HEAD:${GITHUB_REF_NAME}"
   
@@ -95,12 +83,12 @@ jobs:
     runs-on: self-hosted
     env:
       ARGOCD_VERSION: v3.5.3
-      ARGOCD_APP: demo-app
+      ARGOCD_APP: ${{values.app_name}}
       # The runner is an ARC pod inside the kind cluster, so it reaches argocd-server directly
       ARGOCD_SERVER: argocd-server.argocd.svc.cluster.local:80
       ARGOCD_USERNAME: admin
       ARGOCD_PASSWORD: ${{ secrets.ARGOCD_PASSWORD }}
-      # argocd-server serves plain HTTP (server.insecure in demo-app/charts/argocd/values.yaml)
+      # argocd-server serves plain HTTP (server.insecure in ${{values.app_name}}/charts/argocd/values.yaml)
       ARGOCD_OPTS: --plaintext --grpc-web
     steps:
       # The runner image doesn't ship the argocd CLI
@@ -122,7 +110,7 @@ jobs:
       - name: Log in to Argo CD
         run: |
           if [ -z "$ARGOCD_PASSWORD" ]; then
-            echo "::error::ARGOCD_PASSWORD secret is not set (see demo-app/README.md)"
+            echo "::error::ARGOCD_PASSWORD secret is not set (see ${{values.app_name}}/README.md)"
             exit 1
           fi
           argocd login "$ARGOCD_SERVER" --username "$ARGOCD_USERNAME" --password "$ARGOCD_PASSWORD"
